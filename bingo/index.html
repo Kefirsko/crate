@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kef Bingo</title>
+<meta name="description" content="Live bingo card for Kefirsko's stream. Spot it, call it in chat with !bingo <number>.">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="bingo-card.js"></script>
+<style>
+  :root {
+    --black: #070304; --blood: #a3000f; --blood-hot: #e0001c; --bone: #ede6da; --dim: #8a7f7a; --line: #3a1015;
+    --grit: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--black); }
+  body { margin: 0; min-height: 100vh; font-family: 'Oswald', sans-serif; color: var(--bone);
+    background: var(--grit), radial-gradient(ellipse at top, #2a0a0e 0%, var(--black) 60%); }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { margin: 0; text-align: center; font: clamp(44px, 12vw, 72px)/1 'Bebas Neue', sans-serif; letter-spacing: .14em;
+    color: var(--blood-hot); text-shadow: 0 0 14px rgba(224,0,28,.7), 0 2px 2px #000; }
+  .sub { text-align: center; color: var(--dim); font-size: 15px; margin: 4px 0 14px; letter-spacing: .04em; }
+  .live { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.on { background: var(--blood-hot); box-shadow: 0 0 8px var(--blood-hot); }
+  #card { padding: 8px; border: 2px solid var(--blood); background: rgba(0,0,0,.45);
+    box-shadow: 0 0 22px rgba(224,0,28,.35), inset 0 0 30px #000; }
+  #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .cell { position: relative; aspect-ratio: 1 / 1; background: rgba(0,0,0,.6); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px 3px 10px;
+    font: 500 clamp(9px, 2.6vw, 15px)/1.1 'Oswald', sans-serif; text-transform: uppercase; overflow: hidden; overflow-wrap: anywhere; }
+  .cell.long { font-size: clamp(8px, 2.2vw, 13px); }
+  .cell .n { position: absolute; top: 2px; left: 4px; font: clamp(12px, 3.4vw, 18px)/1 'Bebas Neue', sans-serif; color: var(--dim); }
+  .cell .by { position: absolute; bottom: 2px; left: 0; right: 0; font: 600 clamp(7px, 2vw, 10px)/1 'Oswald', sans-serif;
+    color: #ffb3b3; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+  .cell .t { position: relative; z-index: 2; text-shadow: 0 0 4px #000, 0 2px 2px #000; }
+  .cell.called { border-color: var(--blood-hot); }
+  .cell.marked { background: linear-gradient(180deg, #4a0007, #1a0003); border-color: var(--blood-hot); color: #c9b9b0; }
+  .cell.free { background: linear-gradient(180deg, #2a0306, #0e0102); }
+  .cell.free img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; opacity: .9; }
+  .cell.free svg.x { display: none; }
+  .cell.line { border-color: var(--bone); }
+  .cell svg.x { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); pointer-events: none;
+    filter: drop-shadow(0 0 4px var(--blood-hot)); }
+  .cell svg.x line { stroke: var(--blood-hot); stroke-width: 9; stroke-linecap: round; opacity: .75; }
+  .cell.slam svg.x { animation: slam .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes slam { 0% { transform: scale(2.4) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  #feed { margin: 12px 0 0; min-height: 22px; text-align: center; color: #ffb3b3; font-size: 15px; }
+  section { margin-top: 26px; }
+  h2 { font: 30px/1 'Bebas Neue', sans-serif; letter-spacing: .1em; color: var(--blood-hot); margin: 0 0 10px;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  ol, ul { margin: 0; padding-left: 22px; line-height: 1.55; font-size: 16px; font-weight: 400; }
+  li { margin-bottom: 6px; }
+  code { font-family: 'Oswald', sans-serif; font-weight: 600; color: var(--bone); background: #2a0a0e;
+    border: 1px solid var(--blood); padding: 0 6px; white-space: nowrap; }
+  .muted { color: var(--dim); }
+  #top { list-style: none; padding: 0; }
+  #top li { font-size: 18px; }
+  footer { margin-top: 30px; text-align: center; color: var(--dim); font-size: 13px; }
+  a { color: #ff6b78; }
+</style>
+</head>
+<body>
+<main>
+  <h1>KEF BINGO</h1>
+  <div class="sub"><span class="live"><span class="dot" id="dot"></span><span id="status">connecting to chat…</span></span></div>
+
+  <div id="card"><div id="grid"></div></div>
+  <div id="feed"></div>
+
+  <section>
+    <h2>How to play</h2>
+    <ol>
+      <li>Keep this page open next to the stream.</li>
+      <li>See something on the card happen? Type <code>!bingo 7</code> in chat (the square's number).</li>
+      <li>The <b>first</b> person who called it gets the catch. A mod confirms it and the square gets a red X.</li>
+      <li><b>5 in a row</b> (across, down or diagonal) = <b>BINGO</b> → I get a penalty: <span class="muted" id="pen"></span></li>
+      <li>Whole card = <b>BLACKOUT</b> → <span class="muted" id="bo"></span></li>
+    </ol>
+    <p class="muted">Square 13 (Shujinko) is free. Spam doesn't count: only the first call per square.</p>
+  </section>
+
+  <section>
+    <h2>Top catchers</h2>
+    <ul id="top"><li class="muted">nobody yet</li></ul>
+  </section>
+
+  <footer>Updates live from Twitch chat · <a href="https://www.twitch.tv/kefirsko" target="_blank" rel="noopener">twitch.tv/kefirsko</a></footer>
+</main>
+<script>
+/* Viewer copy of the Kef Bingo overlay. Same rules as the OBS overlay:
+   rebuilds the card from recent chat (recent-messages.robotty.de, public, no login) and then follows chat live. */
+const C = window.BINGO_CARD;
+const LINES = [];
+for (let r = 0; r < 5; r++) LINES.push([0,1,2,3,4].map(c => r*5 + c + 1));
+for (let c = 0; c < 5; c++) LINES.push([0,1,2,3,4].map(r => r*5 + c + 1));
+LINES.push([1,7,13,19,25], [5,9,13,17,21]);
+const fresh = keepTop => ({ marked: [C.free], calls: {}, caught: {}, lines: [], top: keepTop || {} });
+let S = fresh(), replaying = true;
+
+document.getElementById("pen").textContent = C.linePenalties.join(" / ").replace(/Kef's/g, "my");
+document.getElementById("bo").textContent = C.blackoutReward.replace(/^BLACKOUT!\s*/i, "");
+
+const grid = document.getElementById("grid"), cells = {};
+C.squares.forEach((txt, i) => {
+  const n = i + 1, d = document.createElement("div");
+  d.className = "cell" + (n === C.free ? " free" : "") + (txt.length > 26 ? " long" : "");
+  d.innerHTML = '<span class="n"></span><span class="t"></span><span class="by"></span>';
+  d.querySelector(".n").textContent = n;
+  d.querySelector(".t").textContent = txt;
+  if (n === C.free && C.freeImage) { const im = document.createElement("img"); im.src = C.freeImage; im.alt = "Free square"; d.prepend(im); }
+  grid.appendChild(d); cells[n] = d;
+});
+const XSVG = '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="12" y1="12" x2="88" y2="88"/><line x1="88" y1="12" x2="12" y2="88"/></svg>';
+
+function render() {
+  const lineCells = new Set(S.lines.flatMap(i => LINES[i]));
+  for (let n = 1; n <= 25; n++) {
+    const d = cells[n], m = S.marked.includes(n);
+    d.classList.toggle("marked", m);
+    d.classList.toggle("called", !m && !!S.calls[n]);
+    d.classList.toggle("line", lineCells.has(n));
+    const x = d.querySelector("svg.x");
+    if (m && !x) d.insertAdjacentHTML("beforeend", XSVG);
+    if (!m && x) x.remove();
+    d.querySelector(".by").textContent = m ? (S.caught[n] ? "@" + S.caught[n] : "") : (S.calls[n] ? "@" + S.calls[n] + "?" : "");
+  }
+  const t = Object.entries(S.top).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const ul = document.getElementById("top"); ul.innerHTML = "";
+  if (!t.length) ul.innerHTML = '<li class="muted">nobody yet</li>';
+  t.forEach((e, i) => { const li = document.createElement("li"); li.textContent = `${i + 1}. @${e[0]} (${e[1]})`; ul.appendChild(li); });
+}
+function feed(txt) { if (!replaying) document.getElementById("feed").textContent = txt; }
+
+function mark(n) {
+  if (S.marked.includes(n)) return;
+  S.marked.push(n);
+  const who = S.calls[n]; delete S.calls[n];
+  if (who) { S.caught[n] = who; S.top[who] = (S.top[who] || 0) + 1; }
+  const newLines = LINES.map((l, i) => i).filter(i => !S.lines.includes(i) && LINES[i].every(k => S.marked.includes(k)));
+  S.lines.push(...newLines);
+  if (!replaying) { const d = cells[n]; d.classList.remove("slam"); void d.offsetWidth; d.classList.add("slam"); }
+  if (S.marked.length === 25) feed("BLACKOUT!");
+  else if (newLines.length) feed("BINGO! I get a penalty");
+  else feed(`#${n} caught` + (who ? ` by @${who}` : ""));
+}
+function unmark(n) {
+  if (n === C.free || !S.marked.includes(n)) return;
+  S.marked = S.marked.filter(k => k !== n);
+  const who = S.caught[n]; if (who && S.top[who]) S.top[who]--; delete S.caught[n];
+  S.lines = S.lines.filter(i => LINES[i].every(k => S.marked.includes(k)));
+}
+function call(n, user) {
+  if (S.marked.includes(n) || S.calls[n]) return;
+  S.calls[n] = user; feed(`@${user} calls #${n}`);
+}
+
+function parseLine(line) {
+  let rest = line, tags = {};
+  if (rest.startsWith("@")) {
+    const sp = rest.indexOf(" ");
+    rest.slice(1, sp).split(";").forEach(kv => { const i = kv.indexOf("="); tags[kv.slice(0, i)] = kv.slice(i + 1); });
+    rest = rest.slice(sp + 1);
+  }
+  const m = rest.match(/^:([^!\s]+)\S*\s+PRIVMSG\s+#\S+\s+:(.*)$/);
+  if (!m) return null;
+  const badges = tags["badges"] || "";
+  return { user: tags["display-name"] || m[1], text: m[2].trim(),
+           isMod: tags["mod"] === "1" || /(^|,)(broadcaster|moderator)\//.test(badges) };
+}
+function onChat(msg) {
+  const t = msg.text.replace(/\s+/g, " ").toLowerCase();
+  let m;
+  if ((m = t.match(/^!bingo (\d{1,2})$/))) { const n = +m[1]; if (n >= 1 && n <= 25) call(n, msg.user); }
+  else if (!msg.isMod) return;
+  else if ((m = t.match(/^!mark (\d{1,2})$/))) { const n = +m[1]; if (n >= 1 && n <= 25) mark(n); }
+  else if ((m = t.match(/^!unmark (\d{1,2})$/))) unmark(+m[1]);
+  else if (t === "!bingo reset") { S = fresh(S.top); feed("New card!"); }
+  else if (t === "!bingo resettop") S.top = {};
+  else return;
+  render();
+}
+function handleRaw(line) { const msg = parseLine(line); if (msg) onChat(msg); }
+
+const pending = [];
+const st = document.getElementById("status"), dot = document.getElementById("dot");
+async function backfill() {
+  try {
+    const r = await fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${C.channel}?limit=800`);
+    const j = await r.json();
+    (j.messages || []).forEach(handleRaw);
+  } catch (e) {}
+  pending.forEach(handleRaw); pending.length = 0;   // live lines that arrived during the backfill (dupes are harmless)
+  replaying = false; render();
+}
+function connect() {
+  const ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+  ws.onopen = () => {
+    ws.send("CAP REQ :twitch.tv/tags"); ws.send("PASS SCHMOOPIIE");
+    ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000)); ws.send("JOIN #" + C.channel);
+  };
+  ws.onmessage = ev => String(ev.data).split("\r\n").forEach(line => {
+    if (!line) return;
+    if (line.startsWith("PING")) { ws.send("PONG :tmi.twitch.tv"); return; }
+    if (/ JOIN #/.test(line)) { st.textContent = "live · reading #" + C.channel; dot.classList.add("on"); }
+    if (replaying) pending.push(line); else handleRaw(line);
+  });
+  ws.onclose = () => { st.textContent = "reconnecting…"; dot.classList.remove("on"); setTimeout(connect, 3000); };
+}
+render();
+if (!/[?&]offline/.test(location.search)) { backfill(); connect(); } else { replaying = false; render(); }
+window.BINGO_TEST = { onChat, S: () => S };
+</script>
+</body>
+</html>
