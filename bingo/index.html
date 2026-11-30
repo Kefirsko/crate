@@ -96,6 +96,17 @@ const LINES = [];
 for (let r = 0; r < 5; r++) LINES.push([0,1,2,3,4].map(c => r*5 + c + 1));
 for (let c = 0; c < 5; c++) LINES.push([0,1,2,3,4].map(r => r*5 + c + 1));
 LINES.push([1,7,13,19,25], [5,9,13,17,21]);
+
+// shuffled card on every reset: same seed (the reset message's chat id) -> same order on the overlay and the viewer page
+function shuffledOrder(seed) {
+  const idx = C.squares.map((_, i) => i).filter(i => i !== C.free - 1);
+  let h = 2166136261; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  idx.splice(C.free - 1, 0, C.free - 1); return idx;     // free square stays in the middle
+}
+function sq(n) { const o = S.order; return C.squares[o ? o[n - 1] : n - 1]; }
+function labelCells() { for (let n = 1; n <= 25; n++) { const txt = sq(n) || ""; cells[n].querySelector(".t").textContent = txt; cells[n].classList.toggle("long", txt.length > 26); } }
 const fresh = keepTop => ({ marked: [C.free], calls: {}, caught: {}, lines: [], top: keepTop || {} });
 let S = fresh(), replaying = true;
 
@@ -115,6 +126,7 @@ C.squares.forEach((txt, i) => {
 const XSVG = '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="12" y1="12" x2="88" y2="88"/><line x1="88" y1="12" x2="12" y2="88"/></svg>';
 
 function render() {
+  labelCells();
   const lineCells = new Set(S.lines.flatMap(i => LINES[i]));
   for (let n = 1; n <= 25; n++) {
     const d = cells[n], m = S.marked.includes(n);
@@ -166,7 +178,7 @@ function parseLine(line) {
   const m = rest.match(/^:([^!\s]+)\S*\s+PRIVMSG\s+#\S+\s+:(.*)$/);
   if (!m) return null;
   const badges = tags["badges"] || "";
-  return { user: tags["display-name"] || m[1], text: m[2].trim(),
+  return { user: tags["display-name"] || m[1], text: m[2].trim(), id: tags["id"],
            isMod: tags["mod"] === "1" || /(^|,)(broadcaster|moderator)\//.test(badges) };
 }
 function onChat(msg) {
@@ -176,7 +188,7 @@ function onChat(msg) {
   else if (!msg.isMod) return;
   else if ((m = t.match(/^!mark (\d{1,2})$/))) { const n = +m[1]; if (n >= 1 && n <= 25) mark(n); }
   else if ((m = t.match(/^!unmark (\d{1,2})$/))) unmark(+m[1]);
-  else if (t === "!bingo reset") { S = fresh(S.top); feed("New card!"); }
+  else if (t === "!bingo reset") { S = fresh(S.top); S.order = shuffledOrder(msg.id || Date.now()); feed("New card!"); }
   else if (t === "!bingo resettop") S.top = {};
   else return;
   render();
