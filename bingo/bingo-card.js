@@ -14,7 +14,7 @@ window.BINGO_CARD = {
   freeImage: "shujinko-free.png",   // the meditating Shujinko from the mod's card
   free: 13,
   // what happens on a full line / blackout (one is picked at random and shown on screen)
-  linePenalties: ["Kefir shot!", "Chat picks Kef's next character", "Elderly-abuse Shujinko round"],
+  linePenalties: ["CHAT DECIDES"],   // penalties not picked yet (Kef 2026-11-30) - add real ones here later
   blackoutReward: "BLACKOUT! VIP week + 'Bingo Goblin' title",
   // first viewer who called a square gets this shown (mods give the points by hand, e.g. StreamElements !addpoints)
   catchPoints: 100
